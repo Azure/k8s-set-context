@@ -1,8 +1,7 @@
 import * as core from '@actions/core'
-import * as path from 'path'
-import * as fs from 'fs'
 import {Cluster, parseCluster} from './types/cluster.js'
 import {setContext, getKubeconfig} from './utils.js'
+import {createKubeconfigFile} from './kubeconfigs/file.js'
 
 /**
  * Sets the Kubernetes context based on supplied action inputs
@@ -14,20 +13,14 @@ export async function run() {
          required: true
       })
    )
-   const runnerTempDirectory: string = process.env['RUNNER_TEMP'] ?? ''
-   const kubeconfigPath: string = path.join(
-      runnerTempDirectory,
-      `kubeconfig_${Date.now()}`
-   )
 
    // get kubeconfig and update context
    const kubeconfig: string = await getKubeconfig(clusterType)
    const kubeconfigWithContext: string = setContext(kubeconfig)
 
    // output kubeconfig
-   core.debug(`Writing kubeconfig contents to ${kubeconfigPath}`)
-   fs.writeFileSync(kubeconfigPath, kubeconfigWithContext)
-   fs.chmodSync(kubeconfigPath, '600')
+   const kubeconfigPath = createKubeconfigFile(kubeconfigWithContext)
+   core.debug(`Wrote kubeconfig contents to ${kubeconfigPath}`)
    core.debug('Setting KUBECONFIG environment variable')
    core.exportVariable('KUBECONFIG', kubeconfigPath)
 }
