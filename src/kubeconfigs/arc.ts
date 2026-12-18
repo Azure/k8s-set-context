@@ -1,14 +1,8 @@
 import * as core from '@actions/core'
 import * as io from '@actions/io'
 import {Method, parseMethod} from '../types/method.js'
-import * as path from 'path'
 import {runAzCliCommand, runAzKubeconfigCommandBlocking} from './azCommands.js'
-
-const RUNNER_TEMP: string = process.env['RUNNER_TEMP'] || ''
-export const KUBECONFIG_LOCATION: string = path.join(
-   RUNNER_TEMP,
-   `arc_kubeconfig_${Date.now()}`
-)
+import {createKubeconfigFile} from './file.js'
 
 /**
  * Gets the kubeconfig based on provided method for an Arc Kubernetes cluster
@@ -26,8 +20,9 @@ export async function getArcKubeconfig(): Promise<string> {
    await runAzCliCommand(azPath, ['extension', 'add', '-n', 'connectedk8s'])
 
    switch (method) {
-      case Method.SERVICE_ACCOUNT:
+      case Method.SERVICE_ACCOUNT: {
          const saToken = core.getInput('token', {required: true})
+         const kubeconfigPath = createKubeconfigFile()
          return await runAzKubeconfigCommandBlocking(
             azPath,
             [
@@ -38,13 +33,16 @@ export async function getArcKubeconfig(): Promise<string> {
                '-g',
                resourceGroupName,
                '--token',
-               saToken,
+               '@-',
                '-f',
-               KUBECONFIG_LOCATION
+               kubeconfigPath
             ],
-            KUBECONFIG_LOCATION
+            kubeconfigPath,
+            saToken
          )
-      case Method.SERVICE_PRINCIPAL:
+      }
+      case Method.SERVICE_PRINCIPAL: {
+         const kubeconfigPath = createKubeconfigFile()
          return await runAzKubeconfigCommandBlocking(
             azPath,
             [
@@ -55,10 +53,11 @@ export async function getArcKubeconfig(): Promise<string> {
                '-g',
                resourceGroupName,
                '-f',
-               KUBECONFIG_LOCATION
+               kubeconfigPath
             ],
-            KUBECONFIG_LOCATION
+            kubeconfigPath
          )
+      }
       case undefined:
          core.warning('Defaulting to kubeconfig method')
       case Method.KUBECONFIG:

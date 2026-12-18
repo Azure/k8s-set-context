@@ -1,11 +1,13 @@
 import {vi, describe, test, it, expect, beforeEach} from 'vitest'
 import * as io from '@actions/io'
 import {getRequiredInputError} from '../../tests/util.js'
-import {getArcKubeconfig, KUBECONFIG_LOCATION} from './arc.js'
+import {getArcKubeconfig} from './arc.js'
 import * as az from './azCommands.js'
+import {createKubeconfigFile} from './file.js'
 
 vi.mock('@actions/io')
 vi.mock('./azCommands.js')
+vi.mock('./file.js')
 
 describe('Arc kubeconfig', () => {
    test('it throws error without resource group', async () => {
@@ -26,12 +28,14 @@ describe('Arc kubeconfig', () => {
       const name = 'name'
       const path = 'path'
       const kubeconfig = 'kubeconfig'
+      const kubeconfigPath = '/private/arc/kubeconfig'
 
       beforeEach(() => {
          process.env['INPUT_RESOURCE-GROUP'] = group
          process.env['INPUT_CLUSTER-NAME'] = name
 
          vi.mocked(io.which).mockResolvedValue(path)
+         vi.mocked(createKubeconfigFile).mockReturnValue(kubeconfigPath)
          vi.mocked(az.runAzCliCommand).mockResolvedValue(undefined)
          vi.mocked(az.runAzKubeconfigCommandBlocking).mockResolvedValue(
             kubeconfig
@@ -70,12 +74,14 @@ describe('Arc kubeconfig', () => {
                   '-g',
                   group,
                   '--token',
-                  token,
+                  '@-',
                   '-f',
-                  KUBECONFIG_LOCATION
+                  kubeconfigPath
                ],
-               KUBECONFIG_LOCATION
+               kubeconfigPath,
+               token
             )
+            expect(createKubeconfigFile).toHaveBeenCalledWith()
          })
       })
 
@@ -96,10 +102,11 @@ describe('Arc kubeconfig', () => {
                   '-g',
                   group,
                   '-f',
-                  KUBECONFIG_LOCATION
+                  kubeconfigPath
                ],
-               KUBECONFIG_LOCATION
+               kubeconfigPath
             )
+            expect(createKubeconfigFile).toHaveBeenCalledWith()
          })
       })
    })
