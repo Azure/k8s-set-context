@@ -9,9 +9,11 @@ import * as path from 'path'
 import {setTimeout as delay} from 'timers/promises'
 import {runAzCliCommand, runAzKubeconfigCommandBlocking} from './azCommands.js'
 import {createKubeconfigFile} from './file.js'
+import {terminateProxyTree} from './process.js'
 
 vi.mock('@actions/exec')
 vi.mock('child_process')
+vi.mock('./process.js')
 
 describe('Az commands', () => {
    test('it runs an az cli command', async () => {
@@ -36,6 +38,7 @@ describe('Arc proxy', () => {
       vi.stubEnv('RUNNER_TEMP', directory)
       kubeconfigPath = createKubeconfigFile()
       proc = Object.assign(new EventEmitter(), {
+         pid: 12345,
          stdin: new PassThrough(),
          unref: vi.fn(),
          kill: vi.fn()
@@ -88,6 +91,7 @@ describe('Arc proxy', () => {
       await vi.advanceTimersByTimeAsync(120_000)
       expect(await result).toBe('generated kubeconfig')
       expect(proc.kill).not.toHaveBeenCalled()
+      expect(terminateProxyTree).not.toHaveBeenCalled()
    })
 
    test('supports service-principal authentication without stdin', async () => {
@@ -187,7 +191,7 @@ describe('Arc proxy', () => {
          expect(() =>
             proc.stdin!.emit('error', new Error('late pipe error'))
          ).not.toThrow()
-         expect(proc.kill).toHaveBeenCalled()
+         expect(terminateProxyTree).toHaveBeenCalledWith(proc.pid)
          expect(vi.getTimerCount()).toBe(0)
       }
    )
@@ -199,6 +203,6 @@ describe('Arc proxy', () => {
       )
       await vi.advanceTimersByTimeAsync(120_000)
       await failure
-      expect(proc.kill).toHaveBeenCalled()
+      expect(terminateProxyTree).toHaveBeenCalledWith(proc.pid)
    })
 })

@@ -1,6 +1,7 @@
 import * as fs from 'fs'
 import {ExecOptions, exec} from '@actions/exec'
 import {spawn} from 'child_process'
+import {terminateProxyTree} from './process.js'
 
 const AZ_TIMEOUT_SECONDS: number = 120
 
@@ -81,7 +82,7 @@ export async function runAzKubeconfigCommandBlocking(
       }
       return kubeconfig
    } catch (error) {
-      proc.kill()
+      await terminateProxyTree(proc.pid)
       throw error
    }
 }
