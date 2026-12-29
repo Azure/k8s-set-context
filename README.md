@@ -32,14 +32,16 @@ Following are the ways to fetch kubeconfig file onto your local development mach
 
 #### Azure Kubernetes Service cluster
 
+After signing in to Azure CLI, replace the example resource group and cluster names with your own. Use a separate file to avoid merging the cluster credentials into your default kubeconfig.
+
 ```bash
-az aks get-credentials --name
-                       --resource-group
-                       [--admin]
-                       [--file]
-                       [--overwrite-existing]
-                       [--subscription]
+az aks get-credentials \
+  --resource-group myResourceGroup \
+  --name myAKSCluster \
+  --file ./aks-kubeconfig
 ```
+
+Store the contents of `aks-kubeconfig` in a GitHub Actions secret for the `kubeconfig` input. Keep the file out of version control.
 
 Further details can be found in [az aks get-credentials documentation](https://docs.microsoft.com/en-us/cli/azure/aks?view=azure-cli-latest#az-aks-get-credentials).
 
