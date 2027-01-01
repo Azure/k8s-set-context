@@ -24,16 +24,16 @@
       "@actions/core": "^3.0.1",
       "@actions/exec": "^3.0.0",
       "@actions/io": "^3.0.2",
-      "@kubernetes/client-node": "^2.0.2",
+      "@kubernetes/client-node": "^2.0.3",
       "husky": "^9.1.7",
-      "js-yaml": "^5.5.1"
+      "js-yaml": "^5.6.1"
    },
    "devDependencies": {
       "@types/js-yaml": "^4.0.9",
-      "@types/node": "^26.6.11",
+      "@types/node": "^26.6.12",
       "esbuild": "^0.28.2",
-      "prettier": "^3.10.2",
-      "typescript": "^7.0.2",
+      "prettier": "^3.10.3",
+      "typescript": "^7.1.2",
       "vitest": "^5.1.2"
    }
 }
